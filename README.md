@@ -71,6 +71,7 @@ The communication method used for negotiation (advertisement, payment, session m
 | [HTTP-02](HTTP-02.md) | Restrictive OS compatibility |
 | [HTTP-03](HTTP-03.md) | Usage endpoint |
 | [NOSTR-01](NOSTR-01.md) | Nostr relay |
+| [FIPS-01](FIPS-01.md) | FIPS mesh |
 
 ### Medium — *what physical link* carries the sold data?
 
@@ -95,6 +96,7 @@ Example combinations of Protocol + Interface + Medium specs.
 | Ethernet port | TIP-01, TIP-02 | HTTP-01 | — | Wired access sold via HTTP. Same as WiFi hotspot but over Ethernet. |
 | WiFi + Nostr relay | TIP-01, TIP-02 | HTTP-01, NOSTR-01 | WIFI-01 | HTTP for in-band payments, Nostr relay for out-of-band or remote management. |
 | Nostr-only | TIP-01, TIP-02 | NOSTR-01 | — | Fully out-of-band. Customer pays via relay, device identity via pubkey/tags. |
+| FIPS mesh exit | TIP-01, TIP-02 | HTTP-01, FIPS-01 | — | Paid access sold over the FIPS mesh. Customer identity is the packet's outer source address, so no device identifier and no `/whoami`; discovery over a mesh-reachable relay, or mDNS where enabled. |
 | BLE tethering | TIP-01, TIP-02 | *(future BLE-01)* | — | Bluetooth internet sharing. Payment over GATT characteristics. |
 
 
