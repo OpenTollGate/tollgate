@@ -79,6 +79,7 @@ The physical or link-layer technology over which the TollGate sells connectivity
 | # | Description |
 |---|-------------|
 | [WIFI-01](WIFI-01.md) | Discovery through Beacon Frames |
+| [FIPS-01](FIPS-01.md) | FIPS mesh (draft) |
 
 ---
 
@@ -96,6 +97,8 @@ Example combinations of Protocol + Interface + Medium specs.
 | WiFi + Nostr relay | TIP-01, TIP-02 | HTTP-01, NOSTR-01 | WIFI-01 | HTTP for in-band payments, Nostr relay for out-of-band or remote management. |
 | Nostr-only | TIP-01, TIP-02 | NOSTR-01 | — | Fully out-of-band. Customer pays via relay, device identity via pubkey/tags. |
 | BLE tethering | TIP-01, TIP-02 | *(future BLE-01)* | — | Bluetooth internet sharing. Payment over GATT characteristics. |
+| FIPS exit (paid) | TIP-01, TIP-02 | FIPS-01 | FIPS-01 | A mesh node with an uplink sells access to other nodes. Discovery by [FIPS-01](FIPS-01.md); payment and metering over the mesh. |
+| FIPS gateway | TIP-01, TIP-02 | HTTP-01, FIPS-01 | FIPS-01 | A router holds a mesh identity, buys upstream, and serves devices that speak only IP. The gateway's own accounting is outside [FIPS-01](FIPS-01.md). |
 
 
 ## Implementations
