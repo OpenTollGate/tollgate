@@ -27,6 +27,18 @@ serial line — and presents one address space above them. It therefore belongs 
 [HTTP-01](./HTTP-01.md) and [NOSTR-01](./NOSTR-01.md) in the Interface layer, not beside WIFI-01 in the
 Medium layer.
 
+**This placement is arguable, and reviewers should overrule it if they disagree.** An earlier draft of
+this file argued the opposite — that the mesh is a Medium, by the same reasoning that makes WIFI-01 one,
+since WIFI-01 is titled "Beacon Frame Advertisement" and *how a client discovers a gate on a link* is a
+capability of the link. The counter-argument, which this draft accepts, is that the README defines the
+Interface layer as *"the communication method used for negotiation (advertisement, payment, session
+management)"* — and everything normative here is negotiation: `POST /` with a token, `GET /usage`, a
+`kind=1022` session. The mesh's physical aspects are out of scope.
+
+The layer question should not be settled by which pull request happened to merge first. If the Medium
+reading is preferred, this file splits cleanly: the interface obligations stay, and the medium keeps the
+discovery discussion in [Appendix A](#appendix-a--what-a-paid-exit-advertises-today-informative).
+
 ## Naming and reachability
 
 A FIPS node is named by its npub. Its mesh address is derived from its public key:
@@ -174,6 +186,104 @@ from the published documentation of an existing paid-exit service over FIPS.
 was exercised against a running implementation. The claims that most need a lab are: that an
 [HTTP-01](./HTTP-01.md) server bound to a mesh address behaves as [HTTP-01](./HTTP-01.md) describes, and
 that the mesh-hosted relay is the right bootstrap where mDNS is unavailable.
+
+## Appendix A — what a paid exit advertises today (informative)
+
+**Informative, not normative.** The event in this appendix is published by an existing paid-exit
+service over FIPS. It is **not** a [TIP-01](./TIP-01.md) event and nothing in this spec depends on it.
+It is recorded here because an implementer that wants an existing exit to be findable by TollGate
+clients needs to know what is already on the wire, and because the shape of that event is the argument
+for the vocabulary changes in Appendix B.
+
+### The event
+
+Kind **30078** (NIP-78 application data), marked `d` = `fips-exit`:
+
+```json
+{
+    "kind": 30078,
+    "pubkey": "<the exit's fips key>",
+    "tags": [
+        ["d", "fips-exit"],
+        ["v", "1"],
+        ["access", "open" | "allow-list" | "paid"],
+        ["price", "<millisatoshi per gigabyte>"],
+        ["pay", "bolt11", "cashu", "onchain"],
+        ["port", "<tcp port on the exit's fips address>"],
+        ["mint", "<url>"],
+        ["package", "<id>", "<bytes>", "<sat>", "<days>"],
+        ["expiration", "<unix seconds>"]
+    ],
+    "content": ""
+}
+```
+
+Bounds, read from the exit's canonical tag writer and reader rather than from prose:
+
+| Tag | Required | Bound |
+|---|---|---|
+| `v` | yes | the tunnel contract; a client MUST list only versions it implements |
+| `access` | yes | `open`, `allow-list`, `paid` |
+| `expiration` | yes | in the future, and not more than 31 days ahead |
+| `name` / `about` | no | 40 / 200 characters, one line each |
+| `price` | paid | millisatoshi per 10^9 bytes, 1 to 10^12 |
+| `pay` | paid | at most 8 methods, none twice |
+| `port` | paid | 1 to 65535 |
+| `mint` | paid | at most 4, each at most 256 bytes, none twice |
+| `package` | paid | at most 8, ids distinct; id 1–20 of `A-Z a-z 0-9 . _ -`, bytes to 10^15, sat to 10^11, days to 3660 |
+
+Numbers are written one way: digits, no sign, no leading zero. `content` is empty.
+
+### Its own rule, which this spec endorses
+
+The exit's implementation states it plainly: *"An advert is a hint. A client lists exits from it, and
+asks the exit itself for its terms, over the mesh, before it pays. Nothing but the author is to be
+trusted: not the price, not the country, and never a mint."* That is the same position as this spec's
+Discovery section — a routing hint, never an identity assertion — and the same position as
+[TIP-01](./TIP-01.md): the advertisement is not the sale.
+
+## Appendix B — vocabulary gaps, and what would close them (informative)
+
+The exit's vocabulary and [TIP-01](./TIP-01.md) / [TIP-02](./TIP-02.md) were designed independently.
+Some of the gap is closable by the exit alone; the rest is this protocol's debt. Recording both keeps
+the ask directed at the right party.
+
+### Closable by the exit, additively
+
+| This exit | TIP-01 / TIP-02 | Converts? |
+|---|---|---|
+| `price` (msat per 10^9 bytes) | `price_per_step` per `step_size` of `metric` | **Yes, exactly** — emit `metric=bytes`, `step_size=1000000000` and the rate becomes one step |
+| `mint` (≤4) | `price_per_step`'s `<mint_url>` | **Yes** — one row per accepted mint |
+| `pay` = `cashu` | `<bearer_asset_type>` fixed to `cashu` | Only when the exit offers `cashu`; the other methods do not convert |
+| `price` with no unit | `<unit>` | **Not as written.** "GB" exists only as a source constant, so a reader of the advert alone cannot tell decimal GB from GiB — a 7% error. An explicit unit closes it |
+
+The highest-value change is the first: emit `metric`, `step_size` and `price_per_step` beside `price`.
+Every number already exists in the exit; nothing breaks; any TIP-02 client becomes able to read it.
+
+### This protocol's debt, not the exit's
+
+| The exit has | TIP-01 / TIP-02 has | Note |
+|---|---|---|
+| `package [id, bytes, sat, days]` — volume discounts at a **better rate** | `min_steps` — a purchase **floor** | Not the same incentive, and not expressible by either. `min_steps` sets a minimum; a package lowers the unit price |
+| `expiration` (NIP-40) | nothing | The exit is **ahead** here. An advertisement with a TTL is strictly better than one without |
+| `access` = `open` / `allow-list` / `paid` | nothing | TIP-01 assumes every gate is sellable to anyone |
+| `pay` beyond Cashu | `<bearer_asset_type>` is fixed to `cashu` | TIP-02 cannot express "this gate takes Lightning" at all |
+| `country`, `name`, `about` | nothing | Cosmetic; no interoperability value |
+
+**The structural point:** TIP-01 is a linear price plus a floor. This exit is tiered discounts and no
+floor. Neither vocabulary expresses the other, and no amount of renaming fixes it — the tier needs a
+tag this protocol does not have, and the TTL is a tag the exit already has and this protocol does not.
+
+The honest split is therefore small: **two additive tags asked of the exit** (`metric` / `step_size` /
+`price_per_step`, and a unit on `price`), and **three issues owed by this protocol** (an access mode, an
+advertisement TTL, and a bearer-asset type that is not hardcoded to Cashu).
+
+### The cheapest interoperability win, needing no agreement
+
+An exit that emits a `kind=10021` advertisement **alongside** its own event — only when `access=paid`
+and `pay` includes `cashu` — becomes findable by every existing TollGate client with zero new software
+on either side and no change to this spec. Both events are generated from the same terms, so they
+cannot drift without the exit noticing.
 
 ## References
 
