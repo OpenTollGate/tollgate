@@ -97,6 +97,7 @@ Example combinations of Protocol + Interface + Medium specs.
 | WiFi + Nostr relay | TIP-01, TIP-02 | HTTP-01, NOSTR-01 | WIFI-01 | HTTP for in-band payments, Nostr relay for out-of-band or remote management. |
 | Nostr-only | TIP-01, TIP-02 | NOSTR-01 | — | Fully out-of-band. Customer pays via relay, device identity via pubkey/tags. |
 | FIPS mesh exit | TIP-01, TIP-02 | HTTP-01, FIPS-01 | — | Paid access sold over the FIPS mesh. Customer identity is the packet's outer source address, so no device identifier and no `/whoami`; discovery over a mesh-reachable relay, or mDNS where enabled. |
+| FIPS gateway (keyless clients) | TIP-01, TIP-02 | HTTP-01, FIPS-01 | — | A router holds a mesh identity, buys upstream from a FIPS exit, and serves devices that speak only IP. Those devices are served over [HTTP-01](HTTP-01.md) and are invisible to the exit; the gateway's own accounting is outside this spec. |
 | BLE tethering | TIP-01, TIP-02 | *(future BLE-01)* | — | Bluetooth internet sharing. Payment over GATT characteristics. |
 
 
