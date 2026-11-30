@@ -141,6 +141,50 @@ be off by default.
 - **Pricing is per byte.** The mesh's unit is the gigabyte because the exit
   measures bytes; a per-time price is not expressed here.
 
+## Identity on this medium
+
+The mesh's identity rule is the reason this medium can sell access at all, and it
+differs structurally from every Interface spec.
+
+A node's address is derived from its key:
+
+```
+fd || sha256(pubkey)[0..15]
+```
+
+16 bytes, an IPv6 address in `fd00::/8`, needing no allocation, no lease and no
+negotiation. Every packet is encrypted and authenticated end to end by the mesh
+handshake.
+
+The property that follows, stated in the direction that matters: **a node cannot
+present a source address it does not hold the key for.** The address is derived
+*from* the key, so a third party cannot send from another node's address.
+
+Compare [HTTP-01](HTTP-01.md), where the seller derives a device identifier (a
+MAC address) from the request's network context and the customer must send it
+back in a `device-identifier` tag. That exists because a link-layer identifier is
+not something a customer can prove — so the protocol asks the customer to repeat
+what the network told the seller. On this medium nothing needs proving: the
+source address is the proof.
+
+Consequently:
+
+- A gate on this medium MUST identify the customer by the **source address**, and
+  MUST NOT require a `device-identifier`.
+- [HTTP-02](HTTP-02.md)'s `/whoami` exchange does not apply here. It exists only
+  to hand a MAC to a restrictive OS.
+- A session event SHOULD carry `p` set to the customer's npub. Unlike
+  [HTTP-01](HTTP-01.md), where such a value is merely asserted, here it is
+  authenticated by the source address.
+- Where a `device-identifier` is present it is advisory, and MUST NOT be used to
+  grant or deny access.
+
+TIP-01 lists `device-identifier` as required on the session event. This medium
+cannot satisfy that and identify the customer by source address at the same time.
+Resolving it needs a TIP-01 change making the tag conditional, or carrying the
+mesh address as the tag's value under a new type. That is a protocol decision and
+is raised in the open questions below rather than settled here.
+
 ## Mapping to TIP-01 / TIP-02
 
 For a translator or a client that speaks both. Every row is a conversion of
@@ -151,7 +195,7 @@ For a translator or a client that speaks both. Every row is a conversion of
 | `price` (msat per GB) | `price_per_step` (per `step_size` of `metric`) | Only when `metric` is `bytes` **and** `pay` includes `cashu`: `price × step_size / 10^9` gives the msat for one step, which is that tag's `<price>`. Not convertible for `milliseconds` without a rate, and not convertible at all when `pay` excludes `cashu`, because `price_per_step`'s first field is fixed to `cashu`. |
 | `mint` | `price_per_step`'s `<mint_url>` | Both are hints; neither may be adopted from an advert. |
 | `pay` | *(none)* | TIP-02 is Cashu-only; this spec may offer Lightning and on-chain. |
-| `package` | *(none)* | TIP-01/02 sell steps, not prepaid bundles with an expiry. |
+| `package` | *(none)* | TIP-01/02 sell steps, not prepaid bundles. A package constrains two axes at once — bytes *and* days — where `metric` is a single axis. It is also a **volume discount**, which `min_steps` is not: `min_steps` is a purchase floor with no effect on rate, and pricing it as one would invert the incentive. Not convertible, in either direction. |
 | `access` | *(none)* | TIP-01 assumes any customer may pay. `allow-list` and `open` have no TIP-01 equivalent. |
 | — | `metric`, `step_size`, `min_steps`, `tips` | *(none)*: this spec prices one metric with no steps and no minimum. |
 
@@ -173,3 +217,14 @@ For a translator or a client that speaks both. Every row is a conversion of
    internet access?
 4. Should the advert section move beside NOSTR-01 as an Interface spec, leaving
    this file to describe the medium alone? See "Why a Medium spec" above.
+5. TIP-01 requires `device-identifier` on the session event, and this medium
+   cannot supply one without contradicting the identity rule above. Should that
+   tag become conditional on the interface, or should the mesh address be
+   carried as its value under a new type? Needs a TIP-01 change either way.
+6. Should this medium's advert emit `metric`, `step_size` and `price_per_step`
+   beside `price`? It would make the advert readable by every existing TIP-02
+   client with no translator, and every number already exists. It would also
+   make the two vocabularies converge a little rather than only being mapped.
+7. Should `price` carry an explicit unit? It is millisatoshi per decimal
+   gigabyte, but neither is stated in the event, so a reader cannot distinguish
+   msat from sat (a factor of 1000) or GB from GiB (7%).
