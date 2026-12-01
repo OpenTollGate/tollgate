@@ -105,6 +105,45 @@ one; if it does, it MUST carry the same [TIP-02](./TIP-02.md) token and produce 
 session event. This spec deliberately names no endpoint for it, because no such endpoint exists in any
 ratified spec.
 
+### Establishing that a proof is unspent, without the mint
+
+This matters on a mesh, where one side may reach the mint intermittently or not at all.
+
+- **For ordinary (unlocked) proofs, the mint is the only authority.** Offline verification establishes
+  that the token decodes, that the keyset is known and that the amounts are well formed; it does not
+  establish that the proofs are unspent. [NUT-12](./TIP-02.md) DLEQ proofs additionally show that a
+  signature corresponds to a proof the sender blinded, which is a statement about *issuance*, not about
+  *spending*. A `NUT-07` `UNSPENT` answer is a snapshot: a second spender can race it, so it never
+  substitutes for redemption. Only the mint's acceptance of the spend is final.
+- **For proofs locked to a key, a receiver may rely on its own spent-stack instead.** Under
+  [NUT-11](./TIP-02.md) P2PK (and HTLC) conditions, spending requires satisfying a condition on a key.
+  If a receiver holds only proofs locked to itself or to a party it issued them to, and it durably
+  records every proof it has spent and never releases a spent one, then a proof absent from that record
+  cannot have been spent by anyone else. In that case the check may be answered locally.
+
+  This is a **reduced-interaction** mode, not a zero-trust one. It holds only while all of the
+  following are true, and an implementation adopting it SHOULD state which it can actually assert:
+
+  1. the lock genuinely restricts spending to key holders (the mint enforces the condition);
+  2. the receiver's spent-stack is durable, and is written before the service is granted — a crash
+     that loses a spend record turns a paid proof into a free one;
+  3. no copy of a proof was ever given to a third party, because a released copy can be spent
+     elsewhere and the receiver would not learn of it;
+  4. redemption still happens when the mint is reachable, because the local record proves
+     *not-spent-here*, never *redeemed*.
+
+  Point 4 is the one that is easy to lose. A local spent-stack lets a receiver begin serving sooner; it
+  does not settle the payment. Settlement remains a mint operation, and a receiver that never reaches
+  the mint is holding an unredeemed claim, not money.
+
+**Use on the mesh.** A customer can arrive on a network where the mint is unreachable, holding proofs
+it prepared in advance and locked to the party it intends to pay. The receiver can then decide whether
+to serve without a mint round trip, provided it keeps the record described above. This is the
+practical shape of "pay before you have connectivity": the proofs were prepared while the customer did
+have it, and the lock plus a local spent-stack is what substitutes for the check that cannot be made.
+Where proofs are ordinary rather than locked, none of this applies and the payer must instead rely on
+the receiver redeeming at the mint — which is the arrangement [FIPS-01](./FIPS-01.md) assumes elsewhere.
+
 ## Usage
 
 A `GET /usage` request over the mesh MUST behave as [HTTP-03](./HTTP-03.md): `200 OK`, body
