@@ -72,6 +72,7 @@ The communication method used for negotiation (advertisement, payment, session m
 | [HTTP-03](HTTP-03.md) | Usage endpoint |
 | [NOSTR-01](NOSTR-01.md) | Nostr relay |
 | [FIPS-01](FIPS-01.md) | FIPS mesh |
+| [UPLINK-01](UPLINK-01.md) | Proposed local uplink evidence contract |
 
 ### Medium — *what physical link* carries the sold data?
 
