@@ -115,11 +115,13 @@ This matters on a mesh, where one side may reach the mint intermittently or not 
   signature corresponds to a proof the sender blinded, which is a statement about *issuance*, not about
   *spending*. A `NUT-07` `UNSPENT` answer is a snapshot: a second spender can race it, so it never
   substitutes for redemption. Only the mint's acceptance of the spend is final.
-- **For proofs locked to a key, a receiver may rely on its own spent-stack instead.** Under
-  [NUT-11](./TIP-02.md) P2PK (and HTLC) conditions, spending requires satisfying a condition on a key.
-  If a receiver holds only proofs locked to itself or to a party it issued them to, and it durably
-  records every proof it has spent and never releases a spent one, then a proof absent from that record
-  cannot have been spent by anyone else. In that case the check may be answered locally.
+- **For proofs locked to the receiver's own key, a receiver may rely on its own spent-stack instead.**
+  Under NUT-11 P2PK conditions, the mint requires a signature from the private key named in the proof's
+  `Secret.data`. A receiver that is the sole holder of that key, and that durably records every proof
+  it has spent, can conclude that a proof absent from that record has not been spent by anyone else:
+  nobody else can satisfy the mint's lock. In that case the local check may be answered without a mint
+  round trip. A proof merely locked to the *payer* does not have this property for the receiver; it is
+  not a proof the receiver can redeem or use for this optimisation.
 
   This is a **reduced-interaction** mode, not a zero-trust one. It holds only while all of the
   following are true, and an implementation adopting it SHOULD state which it can actually assert:
