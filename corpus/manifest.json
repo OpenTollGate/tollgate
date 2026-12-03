@@ -252,6 +252,9 @@
       },
       {
         "path": "events/discovery-10021.json"
+      },
+      {
+        "path": "events/discovery-30078.json"
       }
     ]
   },
