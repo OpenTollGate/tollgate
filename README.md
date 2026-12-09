@@ -60,6 +60,7 @@ The abstract data model. Event kinds, tag structures, payment asset definitions,
 |---|-------------|
 | [TIP-01](TIP-01.md) | Base Events (Advertisement, Session, Notice) |
 | [TIP-02](TIP-02.md) | Cashu payments |
+| [UPLINK-01](UPLINK-01.md) | Local Uplink Evidence *(draft, additive)* |
 
 ### Interface — *how* do customer and TollGate talk?
 
@@ -96,6 +97,7 @@ Example combinations of Protocol + Interface + Medium specs.
 | WiFi + Nostr relay | TIP-01, TIP-02 | HTTP-01, NOSTR-01 | WIFI-01 | HTTP for in-band payments, Nostr relay for out-of-band or remote management. |
 | Nostr-only | TIP-01, TIP-02 | NOSTR-01 | — | Fully out-of-band. Customer pays via relay, device identity via pubkey/tags. |
 | BLE tethering | TIP-01, TIP-02 | *(future BLE-01)* | — | Bluetooth internet sharing. Payment over GATT characteristics. |
+| Router resale uplink (proposed) | TIP-01, TIP-02, UPLINK-01 | implementation-local adapter | FIPS or any upstream | Own customer-path measurement decides sales; native upstream diagnostic only. |
 
 
 ## Implementations
