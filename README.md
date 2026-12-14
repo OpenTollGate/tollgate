@@ -60,7 +60,6 @@ The abstract data model. Event kinds, tag structures, payment asset definitions,
 |---|-------------|
 | [TIP-01](TIP-01.md) | Base Events (Advertisement, Session, Notice) |
 | [TIP-02](TIP-02.md) | Cashu payments |
-| [TIP-11](TIP-11.md) | Reputation tokens at purchase |
 
 ### Interface — *how* do customer and TollGate talk?
 
