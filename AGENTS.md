@@ -23,3 +23,9 @@ behavior without cross-implementation agreement — divergences are bugs or
 spec proposals, never silent spec edits; ambiguity in a spec is resolved
 by referencing real interop evidence (PRTA conformance runs), and the
 resolution is written back here.
+
+**No agent merges a TIP.** TIPs are proposals; the protocol maintainers
+review and accept them. TIP-11 is the current example: #68 was merged
+unilaterally, #69 reverted it, and #70 is the open proposal. An agent may
+open or edit a TIP PR; it must not merge it, and must not change a ruleset
+or bypass a required review to force the merge.
