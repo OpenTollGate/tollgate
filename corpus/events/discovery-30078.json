@@ -1,0 +1,262 @@
+{
+  "event": "kind 30078 FIPS exit advertisement",
+  "transport": "Nostr relays; one SHOULD be reachable over the FIPS mesh alone (addressed by the relay's key, no DNS)",
+  "spec_refs": [
+    "FIPS-01#Tags",
+    "FIPS-01#What an advert proves, and what it does not",
+    "NIP-78 (kind 30078 application data)",
+    "NIP-40 (expiration)"
+  ],
+  "note": "Wire grammar of the advert a FIPS exit publishes about itself. Read from the exit implementation's canonical tag writer and reader, not from prose: payd/proto/src/lib.rs in fr34aky/fips-exit, which is also held to a vectors/advert.json in that repo. The event proves nothing but its author: every tag below is an unchecked claim except the pubkey.",
+  "grammar": {
+    "kind": 30078,
+    "pubkey": {
+      "matcher": "nostr-pubkey",
+      "meaning": "the exit's fips key; the event's author IS the exit"
+    },
+    "signed": true,
+    "content": "",
+    "addressable": "NIP-78: one event per author and d tag; a newer one replaces the older",
+    "tags": {
+      "d": {
+        "required": true,
+        "value": "the literal 'fips-exit'"
+      },
+      "v": {
+        "required": true,
+        "value": "the tunnel contract the advert speaks. A client MUST list only adverts whose v it implements"
+      },
+      "access": {
+        "required": true,
+        "value": "one of open, allow-list, paid"
+      },
+      "expiration": {
+        "required": true,
+        "value": "unix seconds, NIP-40",
+        "invariants": [
+          "MUST be in the future",
+          "MUST NOT be more than 31 days ahead"
+        ]
+      },
+      "name": {
+        "required": false,
+        "value": "the operator's name for the exit, up to 40 characters, one line"
+      },
+      "about": {
+        "required": false,
+        "value": "a note, up to 200 characters, one line"
+      },
+      "country": {
+        "required": false,
+        "value": "ISO 3166-1 alpha-2",
+        "claim": "unchecked: nothing in the mesh binds a node to a place"
+      },
+      "price": {
+        "required": "when access is paid",
+        "value": "millisatoshi per gigabyte (10^9 bytes), integer 1 to 10^12"
+      },
+      "pay": {
+        "required": "when access is paid",
+        "shape": [
+          "pay",
+          "<method>",
+          "<method>..."
+        ],
+        "value": "one or more of bolt11, cashu, onchain; at most 8, none twice. A capability list, not an invoice"
+      },
+      "port": {
+        "required": "when access is paid",
+        "value": "the payment service's TCP port on the exit's fips address, 1 to 65535"
+      },
+      "mint": {
+        "required": "when access is paid",
+        "value": "an accepted mint URL, at most 256 bytes, http(s) scheme; at most 4, none twice"
+      },
+      "package": {
+        "required": "when access is paid",
+        "shape": [
+          "package",
+          "<id>",
+          "<bytes>",
+          "<sat>",
+          "<days>"
+        ],
+        "value": "a prepaid bundle; at most 8, ids distinct",
+        "invariants": [
+          "id is 1-20 of A-Z a-z 0-9 . _ -",
+          "bytes 1 to 10^15",
+          "sat 1 to 10^11",
+          "days 1 to 3660"
+        ]
+      }
+    },
+    "number_encoding": "digits only, no sign, no leading zero"
+  },
+  "vectors": [
+    {
+      "id": "event-30078/reference-shape",
+      "input": "the exit's own publisher, in full service, with access=paid",
+      "assert": {
+        "kind": 30078,
+        "signed": true,
+        "content": "",
+        "tags_include": [
+          [
+            "d",
+            "fips-exit"
+          ],
+          [
+            "v",
+            {
+              "matcher": "integer"
+            }
+          ],
+          [
+            "access",
+            {
+              "matcher": "one-of",
+              "values": [
+                "open",
+                "allow-list",
+                "paid"
+              ]
+            }
+          ],
+          [
+            "expiration",
+            {
+              "matcher": "integer"
+            }
+          ]
+        ],
+        "tags_when_paid": [
+          [
+            "price",
+            {
+              "matcher": "integer"
+            }
+          ],
+          [
+            "pay",
+            {
+              "matcher": "nonempty"
+            }
+          ],
+          [
+            "port",
+            {
+              "matcher": "integer"
+            }
+          ]
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "repo": "fr34aky/fips-exit",
+          "ref": "main",
+          "location": "payd/proto/src/lib.rs \u2014 Advert::tags / Advert::read / Terms::read, the canonical tag writer and reader"
+        },
+        {
+          "kind": "source",
+          "repo": "fr34aky/fips-exit",
+          "ref": "main",
+          "location": "payd/client/src/find.rs:562 \u2014 a PUBLISHED signed event, used as the shape reference"
+        },
+        {
+          "kind": "spec",
+          "ref": "NIP-78 (kind 30078 application data), NIP-40 (expiration)"
+        }
+      ]
+    },
+    {
+      "id": "event-30078/hint-only",
+      "input": "any advert, from any exit",
+      "assert": {
+        "must_not_be_treated_as": [
+          "the price (ask the exit over the mesh before paying)",
+          "the country",
+          "an accepted mint",
+          "proof of reachability",
+          "an identity (identity is proven by the tunnel handshake, never by a tag)"
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "repo": "fr34aky/fips-exit",
+          "ref": "main",
+          "location": "payd/proto/src/lib.rs \u2014 Advert::tags / Advert::read / Terms::read, the canonical tag writer and reader"
+        },
+        {
+          "kind": "source",
+          "repo": "fr34aky/fips-exit",
+          "ref": "main",
+          "location": "payd/client/src/find.rs:562 \u2014 a PUBLISHED signed event, used as the shape reference"
+        },
+        {
+          "kind": "spec",
+          "ref": "NIP-78 (kind 30078 application data), NIP-40 (expiration)"
+        },
+        {
+          "kind": "source",
+          "repo": "fr34aky/fips-exit",
+          "ref": "main",
+          "location": "payd/proto/src/lib.rs module doc: 'An advert is a hint. A client lists exits from it, and asks the exit itself for its terms, over the mesh, before it pays.'"
+        }
+      ]
+    },
+    {
+      "id": "event-30078/unknown-word",
+      "input": "an advert whose access or v a client does not implement",
+      "assert": {
+        "must_not_list": true,
+        "reason": "a client that does not know a word must not list the advert: it could not use the exit. This is how a client from before a new access value passes over an exit it cannot use"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "repo": "fr34aky/fips-exit",
+          "ref": "main",
+          "location": "payd/proto/src/lib.rs \u2014 Advert::tags / Advert::read / Terms::read, the canonical tag writer and reader"
+        },
+        {
+          "kind": "source",
+          "repo": "fr34aky/fips-exit",
+          "ref": "main",
+          "location": "payd/client/src/find.rs:562 \u2014 a PUBLISHED signed event, used as the shape reference"
+        },
+        {
+          "kind": "spec",
+          "ref": "NIP-78 (kind 30078 application data), NIP-40 (expiration)"
+        }
+      ]
+    },
+    {
+      "id": "event-30078/absent-advert",
+      "input": "an exit with no advert published",
+      "assert": {
+        "must_not_refuse_service": true,
+        "reason": "discovery is a convenience; a customer who knows the exit's address does not need it"
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "repo": "fr34aky/fips-exit",
+          "ref": "main",
+          "location": "payd/proto/src/lib.rs \u2014 Advert::tags / Advert::read / Terms::read, the canonical tag writer and reader"
+        },
+        {
+          "kind": "source",
+          "repo": "fr34aky/fips-exit",
+          "ref": "main",
+          "location": "payd/client/src/find.rs:562 \u2014 a PUBLISHED signed event, used as the shape reference"
+        },
+        {
+          "kind": "spec",
+          "ref": "NIP-78 (kind 30078 application data), NIP-40 (expiration)"
+        }
+      ]
+    }
+  ]
+}
