@@ -1,0 +1,27 @@
+# Proposal: recover remaining service after attachment rotation
+
+Discussion draft, unnumbered. No deployed support or change to existing wire requirements is implied. A paid customer changes a MAC address or peer key. Can the same seller move **only unused service** without depending on the payment instrument or treating a device address as authentication?
+
+## Compatibility and scope
+
+An optional capability, off unless both sides agree **before payment**. Existing [TIP-01](../TIP-01.md) sessions, [HTTP-01](../HTTP-01.md) raw payment bodies and kind 1022 success responses remain unchanged. Clients without support can still buy ordinary access. Recovery is neither renewal during [grace](https://github.com/OpenTollGate/tollgate/pull/54) nor reputation, a refund, roaming across sellers or a second spend. Start with one seller and one active attachment per entitlement. An independently enforceable attachment is required; a spoofable MAC alone does not suffice.
+
+## Proposed contract
+
+1. **Opt in.** Advertise scope, validity, how usage/time accrues, retention and linkability. Before purchase, privately associate a fresh customer-controlled recovery credential with the purchase attempt. No permanent Nostr identity required. Bind it before accepting value; never let the first presenter of a public receipt choose the key. If the protected exchange is unavailable, do not claim recovery support.
+2. **Acknowledge once.** The seller records acceptance and initial grant durably under a unique purchase reference. Return a seller-authenticated acknowledgement binding seller, opaque reference, recovery key, scope, original allotment, metric and expiry. Reuse authenticated session fields where appropriate. Keep recovery data private, not in public relay events. A lost response must be retrievable via the same authenticated attempt without buying again. Never include cash tokens or private keys in the receipt.
+3. **Prove control.** After a linkability warning and explicit consent, the customer authenticates to the same seller over a protected channel. Require a fresh, single-use, expiring challenge and proof under the registered credential bound to the seller, purchase, request ID, current ledger generation and new seller-observed attachment. Verify control of that attachment as well. A copied receipt, MAC, spent note, session ID or outstanding payment request alone cannot authorize recovery.
+4. **Transfer, do not refill.** Serialize claims per entitlement. Fence old access before enabling the new one; reconcile in-flight charges, outstanding reservations, expiration and revocation. When usage is ambiguous, keep access paused for reconciliation. Commit the new binding, generation, remaining service and request outcome durably together. No concurrent grants. Installation failure must leave at most one usable binding; recover from the committed state after restart. A late retry must not reactivate an older attachment. An identical request returns its recorded outcome, not another grant. A conflicting request with stale generation fails.
+5. **Account.** Preserve original deadlines, including time elapsed during disconnection where contracted. For metered units, consumed + reserved + available cannot exceed the valid grant after adjustments. Reject missing or inconsistent state, unsupported credentials, expiry, revocation or exhaustion without a new grant. Never silently initiate another payment. Expose current remaining service to the authenticated customer, consistent with [HTTP-03](../HTTP-03.md) where applicable.
+
+## Privacy and payment adapters
+
+Recovery deliberately links the purchase and new connection at the seller. Minimize retained mappings and never publish attachment histories. Offer a fresh purchase instead, without promising unlinkability or silently destroying old credit. Losing the credential can mean losing recovery. Do not equate credential control with a civil identity.
+
+For Cashu, [NUT-18](https://github.com/cashubtc/nuts/blob/main/18.md) payment references and [NUT-07](https://github.com/cashubtc/nuts/blob/main/07.md) spend state are not service receipts. For Taler, [merchant payment confirmation](https://docs.taler.net/core/api-merchant.html) can establish prior purchase; it cannot tell the gate how much traffic has already passed. Both map accepted payment to **one** seller ledger entry, independently of the recovery mechanism.
+
+## Interoperability evidence required before adoption
+
+- Go `tollgate-module-basic-go` and `tollgate-rs`: exercise seller ledger restart and fencing; client/portal implementations exercise opt-in, key persistence, loss and consent. ESP32 implementations must demonstrate crash-safe enforcement or leave the capability off.
+- `physical-router-test-automation`: run cross-implementation fixtures. Buy 100 MB, use 37 MB, move once: at most 63 MB left, zero usable on old attachment. Repeat after lost acknowledgements and crashes at each transition. Race two moves; test a late replay after another move, wrong seller, copied receipt, expired challenge, exhausted/refunded purchase, simultaneous traffic, missing state, clock expiry, opt-out and an unchanged legacy purchase.
+- Before numbering, agree on protected transport, capability negotiation, signed encoding and test vectors, error semantics, key loss, retention and safe attachment verification. No endpoint, algorithm or new event number is allocated by this draft.
